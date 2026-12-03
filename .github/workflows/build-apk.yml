@@ -1,4 +1,4 @@
-name: Build APK
+name: name: Build APK
 
 on:
   workflow_dispatch:
@@ -11,6 +11,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Unzip project
+        run: unzip -o "$(ls *.zip | head -1)" -d project
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -21,15 +24,18 @@ jobs:
           gradle-version: 9.3.1
 
       - name: Create .env
+        working-directory: project
         run: echo "GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}" > .env
 
       - name: Remove debug signing line
+        working-directory: project
         run: sed -i '/signingConfig = signingConfigs.getByName("debugConfig")/d' app/build.gradle.kts
 
       - name: Build debug APK
+        working-directory: project
         run: gradle assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
           name: the-professor-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: project/app/build/outputs/apk/debug/*.apk
